@@ -1,0 +1,20 @@
+# IDE
+.vscode
+
+# Dependencies
+node_modules
+
+# Environment
+.env
+.env.local
+
+# Logs
+logs/
+*.log
+
+# Jenkins Pipeline (only if you don’t want to version it)
+pipeline.Jenkinsfile
+
+# OS-specific
+.DS_Store
+Thumbs.db
