@@ -4,16 +4,27 @@ import DailyRotateFile from "winston-daily-rotate-file";
 import path from "path";
 
 // Create a timestamp format for logs
+// const timestampFormat = () => {
+//   const now = new Date();
+//   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+//     2,
+//     "0"
+//   )}-${String(now.getDate()).padStart(2, "0")} ${String(
+//     now.getHours()
+//   ).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(
+//     now.getSeconds()
+//   ).padStart(2, "0")}`;
+// };
+
 const timestampFormat = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(now.getDate()).padStart(2, "0")} ${String(
-    now.getHours()
-  ).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(
-    now.getSeconds()
-  ).padStart(2, "0")}`;
+  const date = new Date()
+    .toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour12: false,
+    })
+    .replace(",", "");
+
+  return `${date} IST`;
 };
 
 // Logger configuration

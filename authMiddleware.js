@@ -122,3 +122,81 @@ export const verifyJwtToken = (req, res, next) => {
     return res.status(401).json({ message: "Invalid or expired token." });
   }
 };
+
+// Add alongside your existing exports in @suryanarayansahu10/sharedutil
+
+// 1. API GATEWAY: Verifies RS256 tokens using public.pem
+export const verifyRs256Token = (publicKey) => {
+  return (req, res, next) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const bearerToken = authHeader?.startsWith("Bearer ")
+        ? authHeader.split(" ")[1]
+        : null;
+      const token = req.cookies?.accessToken || bearerToken;
+
+      if (!token) {
+        logger.warn("Gateway RS256: No token provided.");
+        return res
+          .status(401)
+          .json({ message: "Access Denied. No token provided." });
+      }
+
+      const verified = jwt.verify(token, publicKey, {
+        algorithms: ["RS256"],
+      });
+
+      req.user = {
+        id: verified.sub || verified.id || verified._id,
+        email: verified.email,
+        role: verified.role,
+      };
+
+      logger.info("Gateway RS256: Token verified", { userId: req.user.id });
+      next();
+    } catch (error) {
+      logError(error, { context: "Gateway RS256: Token verification failed" });
+      return res.status(401).json({ message: "Invalid or expired token." });
+    }
+  };
+};
+
+// 2. MICROSERVICES: Reads user identity headers injected by the API Gateway
+export const attachGatewayUser = (req, res, next) => {
+  const userId = req.headers["x-user-id"];
+  if (!userId) {
+    return res
+      .status(401)
+      .json({ message: "Unauthorized: Missing gateway identity" });
+  }
+
+  req.user = {
+    id: userId,
+    email: req.headers["x-user-email"],
+    role: req.headers["x-user-role"],
+  };
+  next();
+};
+
+// 3. MICROSERVICES / GATEWAY: Role check compatible with req.user.id & req.user._id
+export const checkUserRole = (allowedRoles) => {
+  return (req, res, next) => {
+    const userId = req.user?.id || req.user?._id;
+    const userRole = req.user?.role;
+
+    if (!userRole || !allowedRoles.includes(userRole)) {
+      logger.warn("Role Check: Unauthorized access attempt", {
+        userId,
+        role: userRole,
+        allowedRoles,
+      });
+      return res.status(403).json({
+        message:
+          "Forbidden: You do not have permission to access this resource.",
+      });
+    }
+
+    logger.info("Role Check: Access granted", { userId, role: userRole });
+    next();
+  };
+};
