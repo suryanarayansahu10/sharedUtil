@@ -1,6 +1,6 @@
 {
   "name": "@suryanarayansahu10/sharedutil",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "index.js",
   "description": "Reusable middleware and utilities for SuccessPath microservices",
   "type": "module",

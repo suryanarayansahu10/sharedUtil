@@ -162,7 +162,12 @@ export const verifyRs256Token = (publicKey) => {
 };
 
 // 2. MICROSERVICES: Reads user identity headers injected by the API Gateway
-export const attachGatewayUser = (req, res, next) => {
+export const attachGatewayUser = (internalKey) => (req, res, next) => {
+  if (internalKey && req.headers["x-internal-key"] !== internalKey) {
+    return res
+      .status(403)
+      .json({ message: "Forbidden: Direct service access denied" });
+  }
   const userId = req.headers["x-user-id"];
   if (!userId) {
     return res
@@ -180,15 +185,21 @@ export const attachGatewayUser = (req, res, next) => {
 
 // 3. MICROSERVICES / GATEWAY: Role check compatible with req.user.id & req.user._id
 export const checkUserRole = (allowedRoles) => {
+  // Normalize to an uppercase array once when the middleware is initialized
+  const normalizedAllowed = (
+    Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles]
+  ).map((role) => String(role).trim().toUpperCase());
+
   return (req, res, next) => {
     const userId = req.user?.id || req.user?._id;
-    const userRole = req.user?.role;
+    const rawRole = req.user?.role;
+    const userRole = rawRole ? String(rawRole).trim().toUpperCase() : null;
 
-    if (!userRole || !allowedRoles.includes(userRole)) {
+    if (!userRole || !normalizedAllowed.includes(userRole)) {
       logger.warn("Role Check: Unauthorized access attempt", {
         userId,
-        role: userRole,
-        allowedRoles,
+        role: rawRole,
+        allowedRoles: normalizedAllowed,
       });
       return res.status(403).json({
         message:
