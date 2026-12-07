@@ -9,3 +9,5 @@ export * from "./fileUploadMiddleware.js";
 // export * from "./redisClient.js";
 // export * from "./eventBus.js";
 export * from "./monitoring.js";
+
+export * from "./httpClient.js";

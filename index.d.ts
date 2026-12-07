@@ -13,6 +13,7 @@ declare module "sharedUtil" {
   export const verifyRs256Token: any;
   export const attachGatewayUser: any;
   export const checkUserRole: any;
+  export const createServiceClient: any;
 
   // ==========================================
   // New Redis Cache Exports (redisClient.js)
