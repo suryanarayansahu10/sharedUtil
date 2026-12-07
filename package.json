@@ -1,9 +1,27 @@
 {
   "name": "@suryanarayansahu10/sharedutil",
-  "version": "1.1.0",
-  "main": "index.js",
-  "description": "Reusable middleware and utilities for SuccessPath microservices",
+  "version": "2.0.0",
+  "main": "./index.js",
+  "description": "Reusable middleware and utilities for microservices",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./auth": {
+      "types": "./index.d.ts",
+      "default": "./authMiddleware.js"
+    },
+    "./http": {
+      "types": "./index.d.ts",
+      "default": "./httpClient.js"
+    },
+    "./upload": {
+      "types": "./index.d.ts",
+      "default": "./fileUploadMiddleware.js"
+    }
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -17,6 +35,11 @@
     "registry": "https://npm.pkg.github.com/"
   },
   "dependencies": {
+    "prom-client": "^15.1.3",
+    "winston": "^3.17.0",
+    "winston-daily-rotate-file": "^5.0.0"
+  },
+  "peerDependencies": {
     "@aws-sdk/client-s3": "^3.828.0",
     "@aws-sdk/s3-request-presigner": "^3.828.0",
     "axios": "^1.22.0",
@@ -25,12 +48,35 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.1",
     "multer-s3": "^3.0.1",
-    "pdf-lib": "^1.17.1",
-    "prom-client": "^15.1.3",
-    "winston": "^3.17.0",
-    "winston-daily-rotate-file": "^5.0.0"
+    "pdf-lib": "^1.17.1"
   },
-  "devDependencies": {
-    "typescript": "^7.0.2"
+  "peerDependenciesMeta": {
+    "@aws-sdk/client-s3": {
+      "optional": true
+    },
+    "@aws-sdk/s3-request-presigner": {
+      "optional": true
+    },
+    "axios": {
+      "optional": true
+    },
+    "bullmq": {
+      "optional": true
+    },
+    "ioredis": {
+      "optional": true
+    },
+    "jsonwebtoken": {
+      "optional": true
+    },
+    "multer": {
+      "optional": true
+    },
+    "multer-s3": {
+      "optional": true
+    },
+    "pdf-lib": {
+      "optional": true
+    }
   }
 }
