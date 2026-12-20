@@ -77,6 +77,9 @@
     },
     "pdf-lib": {
       "optional": true
+    },
+    "jwks-rsa": {
+      "optional": true
     }
   }
 }

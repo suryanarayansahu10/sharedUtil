@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { logger, logError } from "./logger.js";
+import jwksClient from "jwks-rsa";
 
 /**
  * Middleware factory for API
@@ -126,38 +127,135 @@ export const verifyJwtToken = (req, res, next) => {
 // Add alongside your existing exports in @suryanarayansahu10/sharedutil
 
 // 1. API GATEWAY: Verifies RS256 tokens using public.pem
-export const verifyRs256Token = (publicKey) => {
+// export const verifyRs256Token = (keyOrOptions) => {
+//   // 1. Supports your existing call: verifyRs256Token(env.JWT_PUBLIC_KEY)
+//   const isLegacyString = typeof keyOrOptions === "string";
+//   const publicKey = isLegacyString ? keyOrOptions : keyOrOptions?.publicKey;
+//   const jwksUri = isLegacyString ? null : keyOrOptions?.jwksUri;
+//   const issuer = isLegacyString
+//     ? "identity-service"
+//     : keyOrOptions?.issuer || "identity-service";
+
+//   const client = jwksUri
+//     ? jwksClient({ jwksUri, cache: true, cacheMaxAge: 600000, rateLimit: true })
+//     : null;
+
+//   const secretOrKeyProvider = (header, callback) => {
+//     if (publicKey) return callback(null, publicKey);
+//     if (!client)
+//       return callback(new Error("No publicKey or jwksUri configured"));
+//     client.getSigningKey(header.kid, (err, key) => {
+//       if (err) return callback(err);
+//       callback(null, key.getPublicKey());
+//     });
+//   };
+//   return (req, res, next) => {
+//     try {
+//       const authHeader = req.headers.authorization;
+//       const bearerToken = authHeader?.startsWith("Bearer ")
+//         ? authHeader.split(" ")[1]
+//         : null;
+//       const token = req.cookies?.accessToken || bearerToken;
+
+//       if (!token) {
+//         logger.warn("Gateway RS256: No token provided.");
+//         return res
+//           .status(401)
+//           .json({ message: "Access Denied. No token provided." });
+//       }
+
+//       const verified = jwt.verify(token, publicKey, {
+//         algorithms: ["RS256"],
+//       });
+
+//       req.user = {
+//         id: verified.sub || verified.id || verified._id,
+//         email: verified.email,
+//         role: verified.role,
+//       };
+
+//       logger.info("Gateway RS256: Token verified", { userId: req.user.id });
+//       next();
+//     } catch (error) {
+//       logError(error, { context: "Gateway RS256: Token verification failed" });
+//       return res.status(401).json({ message: "Invalid or expired token." });
+//     }
+//   };
+// };
+
+import jwt from "jsonwebtoken";
+import jwksClient from "jwks-rsa";
+// keep your existing logger and logError imports
+
+export const verifyRs256Token = (keyOrOptions) => {
+  // 1. Supports your existing call: verifyRs256Token(env.JWT_PUBLIC_KEY)
+  const isLegacyString = typeof keyOrOptions === "string";
+  const publicKey = isLegacyString ? keyOrOptions : keyOrOptions?.publicKey;
+  const jwksUri = isLegacyString ? null : keyOrOptions?.jwksUri;
+  const issuer = isLegacyString
+    ? "identity-service"
+    : keyOrOptions?.issuer || "identity-service";
+
+  const client = jwksUri
+    ? jwksClient({ jwksUri, cache: true, cacheMaxAge: 600000, rateLimit: true })
+    : null;
+
+  const secretOrKeyProvider = (header, callback) => {
+    if (publicKey) return callback(null, publicKey);
+    if (!client)
+      return callback(new Error("No publicKey or jwksUri configured"));
+
+    client.getSigningKey(header.kid, (err, key) => {
+      if (err) return callback(err);
+      callback(null, key.getPublicKey());
+    });
+  };
+
   return (req, res, next) => {
-    try {
-      const authHeader = req.headers.authorization;
-      const bearerToken = authHeader?.startsWith("Bearer ")
-        ? authHeader.split(" ")[1]
-        : null;
-      const token = req.cookies?.accessToken || bearerToken;
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : null;
+    const token = req.cookies?.accessToken || bearerToken;
 
-      if (!token) {
-        logger.warn("Gateway RS256: No token provided.");
-        return res
-          .status(401)
-          .json({ message: "Access Denied. No token provided." });
-      }
-
-      const verified = jwt.verify(token, publicKey, {
-        algorithms: ["RS256"],
-      });
-
-      req.user = {
-        id: verified.sub || verified.id || verified._id,
-        email: verified.email,
-        role: verified.role,
-      };
-
-      logger.info("Gateway RS256: Token verified", { userId: req.user.id });
-      next();
-    } catch (error) {
-      logError(error, { context: "Gateway RS256: Token verification failed" });
-      return res.status(401).json({ message: "Invalid or expired token." });
+    if (!token) {
+      logger.warn("Gateway RS256: No token provided.");
+      return res
+        .status(401)
+        .json({ message: "Access Denied. No token provided." });
     }
+
+    // Must use callback form because secretOrKeyProvider is asynchronous
+    jwt.verify(
+      token,
+      secretOrKeyProvider,
+      { algorithms: ["RS256"], issuer },
+      (error, verified) => {
+        if (error) {
+          logError(error, {
+            context: "Gateway RS256: Token verification failed",
+          });
+          return res.status(401).json({ message: "Invalid or expired token." });
+        }
+
+        // Optional: ensure refresh tokens cannot be used as access tokens
+        if (verified.type && verified.type !== "access") {
+          logger.warn("Gateway RS256: Invalid token type.", {
+            type: verified.type,
+          });
+          return res.status(401).json({ message: "Invalid token type." });
+        }
+
+        req.user = {
+          id: verified.sub || verified.id || verified._id,
+          email: verified.email,
+          role: verified.role,
+        };
+
+        logger.info("Gateway RS256: Token verified", { userId: req.user.id });
+        next();
+      },
+    );
   };
 };
 
