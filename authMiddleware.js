@@ -183,10 +183,6 @@ export const verifyJwtToken = (req, res, next) => {
 //   };
 // };
 
-import jwt from "jsonwebtoken";
-import jwksClient from "jwks-rsa";
-// keep your existing logger and logError imports
-
 export const verifyRs256Token = (keyOrOptions) => {
   // 1. Supports your existing call: verifyRs256Token(env.JWT_PUBLIC_KEY)
   const isLegacyString = typeof keyOrOptions === "string";
